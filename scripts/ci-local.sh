@@ -25,4 +25,6 @@ if [[ "$(uname -s)" == "Linux" ]]; then
 fi
 
 export PYTHON_VERSION
+make lint
+make type-check
 make ci-test

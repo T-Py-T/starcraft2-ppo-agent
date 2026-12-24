@@ -48,7 +48,7 @@ jobs:
       - name: Install OpenCV runtime
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libgl1
 
-      - name: Run local CI script
+      - name: Run headless lint, type-check, and pytest gate
         env:
           PYTHON_VERSION: ${{ matrix.python-version }}
         run: ./scripts/ci-local.sh
@@ -71,7 +71,7 @@ jobs:
       - name: Install OpenCV runtime
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libgl1
 
-      - name: Run local CI script
+      - name: Run headless lint, type-check, and pytest gate
         env:
           PYTHON_VERSION: "3.12"
         run: ./scripts/ci-local.sh

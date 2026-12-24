@@ -1,14 +1,18 @@
 # StarCraft II PPO Agent Makefile
 # Common tasks for training, evaluation, and setup
 
-.PHONY: help install setup-maps train train-ppo train-mlpp test test-live test-bot test-model ci-test clean clean-models clean-logs clean-wandb clean-all build check-env setup-windows setup-linux setup-macos
+.PHONY: help install dev-install quick-start setup-maps setup-windows setup-linux setup-macos \
+	train train-ppo train-mlpp test test-live test-bot test-model test-macos ci-test \
+	setup-remote-dev test-remote sync-and-run lint lint-core format type-check \
+	clean clean-models clean-logs clean-wandb clean-all build check-env detect-platform status
 
 # Default target
 help:
 	@echo "StarCraft II PPO Agent - Available Commands:"
 	@echo ""
 	@echo "Setup Commands:"
-	@echo "  install          Install dependencies with uv"
+	@echo "  install          Install locked runtime dependencies with uv"
+	@echo "  dev-install      Install locked runtime and dev dependencies"
 	@echo "  setup-maps       Setup maps for current platform"
 	@echo "  setup-windows    Setup for Windows"
 	@echo "  setup-linux      Setup for Linux"
@@ -24,6 +28,14 @@ help:
 	@echo "  test-live        Run SC2 and model integration tests"
 	@echo "  test-bot         Test the bot directly"
 	@echo "  test-model       Test a trained model"
+	@echo "  ci-test          Headless pytest on PYTHON_VERSION (used by CI)"
+	@echo ""
+	@echo "Quality Commands:"
+	@echo "  lint             Ruff on src/, run/, and tests/ (enforced in CI)"
+	@echo "  lint-core        Ruff on the IPC-critical modules and tests/ only"
+	@echo "  format           Ruff format on src/, run/, and tests/"
+	@echo "  type-check       mypy on src/config.py, src/ipc.py, src/sc2env.py, tests/"
+	@echo "                   (optional PYTHON_VERSION=3.11 selects the interpreter)"
 	@echo ""
 	@echo "Utility Commands:"
 	@echo "  clean            Clean temporary files"
@@ -38,17 +50,17 @@ help:
 # Installation
 install:
 	@echo "Installing dependencies with uv..."
-	uv sync
+	uv sync --locked
 
 # Map setup (platform-specific)
 setup-maps:
 	@echo "Setting up maps for current platform..."
 	@if [ "$$(uname)" = "Darwin" ]; then \
 		echo "macOS detected - running macOS setup..."; \
-		cd run/macos && python3 setup_maps.py; \
+		cd run/macos && uv run python setup_maps.py; \
 	elif [ "$$(uname)" = "Linux" ]; then \
 		echo "Linux detected - running Linux setup..."; \
-		cd run/linux && python3 download_maps.py; \
+		cd run/linux && uv run python download_maps.py; \
 	else \
 		echo "Windows detected - please run: cd run/windows && .\\setup_maps.ps1"; \
 	fi
@@ -63,12 +75,12 @@ setup-windows:
 
 setup-linux:
 	@echo "Setting up for Linux..."
-	cd run/linux && python3 download_maps.py
+	cd run/linux && uv run python download_maps.py
 
 setup-macos:
 	@echo "Setting up for macOS with CrossOver..."
-	cd run/macos && python3 setup_maps.py
-	@python3 src/sc2_crossover_launcher_v3.py
+	cd run/macos && uv run python setup_maps.py
+	@uv run python src/sc2_crossover_launcher_v3.py
 
 # Training commands
 train: train-ppo
@@ -82,14 +94,17 @@ train-mlpp:
 	uv run src/load-train-mlpp.py
 
 # Testing commands
+# Tool targets pass --extra dev: when PYTHON_VERSION differs from the existing
+# .venv, uv rebuilds it with default dependencies only, and pytest or mypy would
+# otherwise resolve to whatever is on PATH instead of the locked version.
 test:
 	@echo "Running headless unit tests..."
-	uv run pytest -q tests
+	uv run --extra dev pytest -q tests
 
 ci-test:
 	@test -n "$(PYTHON_VERSION)" || (echo "Set PYTHON_VERSION (e.g. 3.12)"; exit 1)
 	@echo "Running CI headless tests (Python $(PYTHON_VERSION))..."
-	uv run --python "$(PYTHON_VERSION)" pytest -q tests/test_ipc.py tests/test_sc2env.py tests/test_incredibot.py
+	uv run --extra dev --python "$(PYTHON_VERSION)" pytest -q tests
 
 test-live: test-bot test-model
 
@@ -100,8 +115,8 @@ test-bot:
 # macOS-specific test
 test-macos:
 	@echo "Testing bot with CrossOver setup..."
-	@python3 src/sc2_crossover_launcher_v3.py
-	@uv run src/test_bot_enhanced.py
+	@uv run python src/sc2_crossover_launcher_v3.py
+	@uv run python src/test_bot_enhanced.py
 
 # Remote development with Parallels Windows VM
 setup-remote-dev:
@@ -148,19 +163,21 @@ clean:
 	find . -type f -name "*.pyd" -delete
 	find . -type f -name ".DS_Store" -delete
 
+# Training writes models/, logs/, wandb/ and replays/ relative to the repository
+# root; the src/ copies come from runs that older scripts started inside src/.
 clean-models:
 	@echo "Cleaning trained models..."
-	rm -rf src/models/*/
+	rm -rf models/ src/models/
 	@echo "Models cleaned."
 
 clean-logs:
 	@echo "Cleaning log files..."
-	rm -rf src/logs/*/
+	rm -rf logs/ src/logs/
 	@echo "Logs cleaned."
 
 clean-wandb:
 	@echo "Cleaning wandb files..."
-	rm -rf src/wandb/
+	rm -rf wandb/ src/wandb/
 	@echo "Wandb files cleaned."
 
 clean-all: clean clean-models clean-logs clean-wandb
@@ -169,19 +186,26 @@ clean-all: clean clean-models clean-logs clean-wandb
 # Development helpers
 dev-install:
 	@echo "Installing development dependencies..."
-	uv sync --extra dev
+	uv sync --locked --extra dev
 
 lint:
 	@echo "Running linter..."
-	uv run ruff check src/ run/ tests/
+	uv run --extra dev ruff check src/ run/ tests/
+
+lint-core:
+	@echo "Running linter on IPC-critical modules..."
+	uv run --extra dev ruff check src/config.py src/ipc.py src/sc2env.py tests/
 
 format:
 	@echo "Formatting code..."
-	uv run ruff format src/ run/ tests/
+	uv run --extra dev ruff format src/ run/ tests/
 
+# Two mypy runs: src/ has no __init__.py, so one run that lists src/ipc.py and
+# also follows the tests' "src.ipc" imports fails with "Source file found twice".
 type-check:
 	@echo "Running type checker..."
-	uv run mypy --ignore-missing-imports src/ipc.py src/sc2env.py
+	uv run --extra dev $(if $(PYTHON_VERSION),--python "$(PYTHON_VERSION)",) mypy --ignore-missing-imports src/config.py src/ipc.py src/sc2env.py
+	uv run --extra dev $(if $(PYTHON_VERSION),--python "$(PYTHON_VERSION)",) mypy --ignore-missing-imports tests/
 
 # Quick start for new users
 quick-start: install setup-maps check-env
@@ -211,5 +235,7 @@ status:
 	@echo "Python: $$(uv run python --version 2>/dev/null || echo 'Not available')"
 	@echo "Dependencies: $$(if uv run python -c 'import sc2, gymnasium, stable_baselines3, wandb' 2>/dev/null; then echo 'Installed'; else echo 'Missing'; fi)"
 	@echo "Maps directory: $$(if [ -d "Maps" ]; then echo 'Exists ($(shell ls Maps/*.SC2Map 2>/dev/null | wc -l) maps)'; else echo 'Missing'; fi)"
-	@echo "Models: $$(if [ -d "src/models" ]; then echo '$(shell ls src/models/ 2>/dev/null | wc -l) trained models'; else echo 'No models'; fi)"
-	@echo "Logs: $$(if [ -d "src/logs" ]; then echo '$(shell ls src/logs/ 2>/dev/null | wc -l) log directories'; else echo 'No logs'; fi)"
+	@echo "Models: $$(n=$$(ls -d models/*/ src/models/*/ 2>/dev/null | wc -l | tr -d ' '); if [ "$$n" -gt 0 ]; then echo "$$n run directories"; else echo 'No models'; fi)"
+	@echo "Logs: $$(n=$$(ls -d logs/*/ src/logs/*/ 2>/dev/null | wc -l | tr -d ' '); if [ "$$n" -gt 0 ]; then echo "$$n log directories"; else echo 'No logs'; fi)"
+	@echo "W&B: $$(if [ -d wandb ] || [ -d src/wandb ]; then echo 'Offline runs present'; else echo 'None'; fi)"
+	@echo "Replays: $$(n=$$(ls replays/*.png 2>/dev/null | wc -l | tr -d ' '); if [ "$$n" -gt 0 ]; then echo "$$n frames"; else echo 'None'; fi)"
