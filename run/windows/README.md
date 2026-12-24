@@ -94,6 +94,6 @@ uv run python_script.py
 If you have StarCraft II from Xbox Game Pass, the download script may not work. In that case:
 1. Use the `download_maps_simple.ps1` script to create Maps directory
 2. Obtain a genuine map archive as described in the main
-   [Game Maps](../../README.md#game-maps) guide
+   [Live match setup](../../docs/LIVE_MATCH_SETUP.md) guide
 3. Use `create_simple_map.py` to copy that archive into the installation
 4. Or use maps already included with the installation

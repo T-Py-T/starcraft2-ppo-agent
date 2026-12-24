@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evidence packet manifest, version 1",
+  "description": "Describes one offline StarCraft II training or evaluation run. Binaries stay in external storage and are identified by SHA-256 only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "packet_id",
+    "repository",
+    "code_sha",
+    "generated_at",
+    "match_config",
+    "external_checkpoint",
+    "results_summary",
+    "artifacts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "packet_id": {
+      "description": "Folder name of the packet under results/.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "repository": {
+      "description": "Repository as owner/name.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "code_sha": {
+      "description": "Full commit id the run was started from.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "generated_at": {
+      "description": "UTC time the packet was exported, RFC 3339.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "match_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "map_name",
+        "map_sha256",
+        "bot_race",
+        "opponent_race",
+        "opponent_difficulty",
+        "realtime"
+      ],
+      "properties": {
+        "map_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "map_sha256": {
+          "description": "Hash of the .SC2Map archive; the archive itself is never committed.",
+          "$ref": "#/$defs/sha256"
+        },
+        "bot_race": {
+          "$ref": "#/$defs/race"
+        },
+        "opponent_race": {
+          "$ref": "#/$defs/race"
+        },
+        "opponent_difficulty": {
+          "enum": [
+            "VeryEasy",
+            "Easy",
+            "Medium",
+            "MediumHard",
+            "Hard",
+            "Harder",
+            "VeryHard",
+            "CheatVision",
+            "CheatMoney",
+            "CheatInsane"
+          ]
+        },
+        "realtime": {
+          "type": "boolean"
+        }
+      }
+    },
+    "external_checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "timesteps",
+        "committed"
+      ],
+      "properties": {
+        "sha256": {
+          "description": "Hash of the Stable Baselines3 .zip checkpoint kept outside the repository.",
+          "$ref": "#/$defs/sha256"
+        },
+        "timesteps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "committed": {
+          "description": "Checkpoints are never committed.",
+          "const": false
+        },
+        "storage_note": {
+          "description": "Where the checkpoint is kept, in words a reader can act on. No local paths.",
+          "type": "string"
+        }
+      }
+    },
+    "results_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "episodes",
+        "wins",
+        "losses",
+        "ties",
+        "mean_reward"
+      ],
+      "properties": {
+        "episodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wins": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "losses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ties": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mean_reward": {
+          "description": "Null in a template or when no episode finished.",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "artifacts": {
+      "description": "Text files committed in the packet folder.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "race": {
+      "enum": [
+        "Protoss",
+        "Terran",
+        "Zerg",
+        "Random"
+      ]
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "description": "Relative path inside the packet folder. Maps, replays, and .zip checkpoints are refused.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$",
+          "not": {
+            "pattern": "\\.([Ss][Cc]2[Mm][Aa][Pp]|[Ss][Cc]2[Rr][Ee][Pp][Ll][Aa][Yy]|[Zz][Ii][Pp])$"
+          }
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  }
+}

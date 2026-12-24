@@ -27,7 +27,7 @@ python3 run/linux/download_maps.py
 ```
 
 If no map is found, provide one from your licensed StarCraft II installation.
-See the main [Game maps](../../README.md#game-maps) section.
+See the main [Live match setup](../../docs/LIVE_MATCH_SETUP.md) guide.
 
 For a live run, set `SC2PATH` to the installation that the Linux or WSL Python
 process can actually access, then use `make check-env` before starting the bot.
