@@ -10,11 +10,12 @@ import shutil
 import sys
 from pathlib import Path
 
-# Add src to path so we can import config
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(PROJECT_ROOT / "src"))
+# The script runs from run/<platform>/, so src/ is not on the import path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import config  # sets SC2PATH for the detected platform
+
+PROJECT_ROOT = config.PROJECT_ROOT
 
 
 def create_simple_map():
