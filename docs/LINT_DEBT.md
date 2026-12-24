@@ -46,8 +46,11 @@ added, and no `noqa` comment was introduced.
 - `I001`: import blocks were sorted with `ruff check --fix`.
 - `EXE001`: scripts that keep a shebang are tracked as executable in Git.
 - `PLW1510`: calls that inspect `returncode` pass `check=False` explicitly.
-- `RUF100`: the unused `noqa` comments were removed.
-- `RUF012`: `Sc2Env.metadata` is annotated as `ClassVar`.
+- `RUF100`: the unused `noqa` comments were removed. The two map setup scripts
+  now change `sys.path` and nothing else before the `config` import, so the
+  pinned `E402` check passes without them.
+- `RUF012`: the redundant `Sc2Env.metadata` override was removed, so the
+  environment inherits `gymnasium.Env.metadata`.
 
 The cleanup also fixed two defects in `run/linux/download_maps.py`: the map-name
 list no longer shadows the imported `sc2.maps` module, and the list now includes

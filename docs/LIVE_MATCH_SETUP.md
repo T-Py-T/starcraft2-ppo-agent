@@ -15,7 +15,7 @@ Map, race, and difficulty defaults live in [`src/config.py`](../src/config.py).
 | Headless verification | `make test` | None | `SC2_RUNTIME_DIR` |
 | Client smoke test | `make test-bot` (`src/test_bot.py`) | `Simple64` | `SC2_TEST_MAP` |
 | PPO training | `make train` (`src/trainppo.py`) | `AbyssalReefLE` | `SC2_TRAIN_MAP` |
-| Continued checkpoint training | `make train-mlpp` (`src/load-train-mlpp.py`) | `AbyssalReefLE` | `SC2_TRAIN_MAP`; the checkpoint is the `LOAD_MODEL` constant in the script |
+| Continued checkpoint training | `make train-mlpp` (`src/load-train-mlpp.py`) | `AbyssalReefLE` | `SC2_TRAIN_MAP`; the checkpoint to continue from is `SC2_MODEL_PATH` |
 | Checkpoint evaluation | `make test-model` (`src/test_model.py`) | `AbyssalReefLE` | `SC2_MODEL_PATH` or `--model`; map from `SC2_TRAIN_MAP` |
 
 Training, continued training, and evaluation all drive the same bot child,
@@ -109,7 +109,7 @@ More detail: [`run/linux/README.md`](../run/linux/README.md).
 | `SC2_TRAIN_MAP` | `src/config.py` | `AbyssalReefLE` | Map for training, continued training, and evaluation. |
 | `SC2_TEST_MAP` | `src/config.py` | `Simple64` | Map for the client smoke test. |
 | `SC2_DIFFICULTY` | `src/config.py` | `Easy` | Built-in Zerg opponent level; a `sc2.data.Difficulty` member name such as `VeryEasy`, `Medium`, or `Hard`. |
-| `SC2_MODEL_PATH` | `src/config.py`, `src/test_model.py` | `models/latest.zip` | Checkpoint to evaluate. `--model` takes priority. |
+| `SC2_MODEL_PATH` | `src/config.py`, `src/test_model.py`, `src/load-train-mlpp.py` | `models/latest.zip` | Checkpoint to evaluate, or to continue training from. For evaluation, `--model` takes priority. |
 | `SC2_REPLAY_DIR` | `src/config.py` | `replays/` | Folder for per-step PNG frames while `SAVE_REPLAY` is true; created on demand. |
 | `SC2_HEADLESS` | `src/incredibot-sct.py` | Set to `1` by `Sc2Env` | Hides the OpenCV preview window. Run the bot directly without it to see the window. |
 | `WANDB_MODE` | `wandb`, set by `src/config.py` | `offline` | `src/config.py` forces offline mode at import, so runs never upload by default. |

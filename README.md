@@ -141,10 +141,10 @@ make test
 You need Python 3.11 or 3.12, [uv](https://docs.astral.sh/uv/), and git. On a minimal Linux image, OpenCV also needs `libgl1` (`sudo apt-get install -y libgl1`), which is what CI installs. On this macOS checkout, `uv sync --locked --extra dev --python 3.12` then `make test` reported:
 
 ```text
-13 passed in 21.42s
+38 passed in 0.40s
 ```
 
-Those 13 tests are what CI runs on Python 3.11 and 3.12: atomic publish and the Windows rename retry, rejection of object payloads, episode and request correlation, stale and out-of-order messages, the fixed observation shape, terminal-state handling, the ready handshake, timeouts, and child-process restart. They do not play a game.
+Those 38 tests are what CI runs on Python 3.11 and 3.12. The protocol tests cover atomic publish and the Windows rename retry, rejection of object payloads, episode and request correlation, stale and out-of-order messages, the fixed observation shape, terminal-state handling, the ready handshake, timeouts, and child-process restart. The rest cover the shared match defaults and `SC2PATH` handling in `src/config.py`, the evaluation loop and its checkpoint check, edge clamping and the results file in the bot, and the evidence template schema. They do not play a game.
 
 Three more local checks:
 
@@ -154,7 +154,7 @@ make lint         # ruff on src/, run/, and tests/
 make lint-core    # ruff on src/config.py, src/ipc.py, src/sc2env.py, and tests/ only
 ```
 
-`make lint` and `make type-check` are both clean, and both are enforced by [`./scripts/ci-local.sh`](scripts/ci-local.sh) and CI alongside the tests. The 66 baseline Ruff findings in older diagnostic and platform scripts were resolved; [`docs/LINT_DEBT.md`](docs/LINT_DEBT.md) records the baseline and the fixes. `make lint-core` checks the IPC-critical modules alone, for a fast pass while you work on the protocol. The Ruff rule set is pinned in [`pyproject.toml`](pyproject.toml), so macOS and Linux check the same rules.
+`make lint` and `make type-check` are both clean, and both are enforced by [`./scripts/ci-local.sh`](scripts/ci-local.sh) and CI alongside the tests. The `ruff-check` pre-commit hook applies the same Ruff rules on every commit. The 66 baseline Ruff findings in older diagnostic and platform scripts were resolved; [`docs/LINT_DEBT.md`](docs/LINT_DEBT.md) records the baseline and the fixes. `make lint-core` checks the IPC-critical modules alone, for a fast pass while you work on the protocol. The Ruff rule set is pinned in [`pyproject.toml`](pyproject.toml), so macOS and Linux check the same rules.
 
 Run the whole gate the way CI does with `./scripts/ci-local.sh` (Python 3.12 by default; set `PYTHON_VERSION=3.11` for the other matrix version).
 
