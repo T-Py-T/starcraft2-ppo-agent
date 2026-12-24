@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import subprocess
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
@@ -50,7 +51,7 @@ class _FakeProcess:
 
 def _active_environment(process: _FakeProcess) -> sc2env.Sc2Env:
     environment = sc2env.Sc2Env()
-    environment._bot_process = process
+    environment._bot_process = cast("subprocess.Popen[bytes]", process)
     environment._episode_id = "episode-1"
     return environment
 
