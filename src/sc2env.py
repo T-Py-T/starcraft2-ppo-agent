@@ -45,8 +45,6 @@ RESPONSE_TIMEOUT_SECONDS = 30.0
 class Sc2Env(gym.Env):
     """Exchange Gym actions and observations with a managed SC2 bot process."""
 
-    metadata = {"render_modes": []}
-
     def __init__(self) -> None:
         super().__init__()
         self.action_space = spaces.Discrete(6)
