@@ -4,10 +4,10 @@ Diagnostic script to troubleshoot StarCraft II launch issues
 """
 
 import os
-import sys
-import subprocess
-import time
 import socket
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 CROSSOVER_APP = Path(
@@ -58,11 +58,12 @@ def test_wine_direct():
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         print(f"  Wine version: {result.stdout.strip()}")
         print(f"  Exit code: {result.returncode}")
         return result.returncode == 0
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ Wine test failed: {e}")
         return False
 
@@ -80,7 +81,7 @@ def test_sc2_direct():
     try:
         print(f"  Running: {' '.join(args)}")
         result = subprocess.run(
-            args, env=env, capture_output=True, text=True, timeout=30
+            args, env=env, capture_output=True, text=True, timeout=30, check=False
         )
         print(f"  Exit code: {result.returncode}")
         print(f"  Stdout: {result.stdout[:200]}...")
@@ -89,7 +90,7 @@ def test_sc2_direct():
     except subprocess.TimeoutExpired:
         print("  ⏰ StarCraft II help command timed out (this might be normal)")
         return True
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ StarCraft II test failed: {e}")
         return False
 
@@ -147,7 +148,7 @@ def test_sc2_headless():
             print(f"  Stderr: {stderr[:200]}...")
             return False
 
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ Headless test failed: {e}")
         return False
 

@@ -4,8 +4,8 @@ Test StarCraft II through CrossOver's application launcher
 """
 
 import os
-import sys
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -37,6 +37,7 @@ def test_crossover_app_launch():
             capture_output=True,
             text=True,
             timeout=10,
+            check=False,
         )
         print(f"  Bottles: {result.stdout}")
 
@@ -52,14 +53,16 @@ def test_crossover_app_launch():
             "--help",
         ]
 
-        result = subprocess.run(args, capture_output=True, text=True, timeout=30)
+        result = subprocess.run(
+            args, capture_output=True, text=True, timeout=30, check=False
+        )
         print(f"  Exit code: {result.returncode}")
         print(f"  Stdout: {result.stdout[:200]}...")
         print(f"  Stderr: {result.stderr[:200]}...")
 
         return result.returncode == 0
 
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ CrossOver app launch failed: {e}")
         return False
 
@@ -101,6 +104,7 @@ def test_direct_wine_with_env():
             capture_output=True,
             text=True,
             timeout=30,
+            check=False,
         )
         print(f"  Exit code: {result.returncode}")
         print(f"  Stdout: {result.stdout[:200]}...")
@@ -108,7 +112,7 @@ def test_direct_wine_with_env():
 
         return result.returncode == 0
 
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ Direct Wine test failed: {e}")
         return False
 

@@ -13,7 +13,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-import config  # noqa: E402, F401  # sets SC2PATH for the detected platform
+import config  # sets SC2PATH for the detected platform
 
 
 def download_maps():
@@ -42,7 +42,9 @@ def download_maps():
         print(f"Created project Maps directory: {project_maps_dir}")
 
     # Map names python-sc2 may already be able to resolve.
-    maps = [
+    # AbyssalReefLE is the default training map, so it is staged first.
+    map_names = [
+        "AbyssalReefLE",
         "Simple64",
         "2000AtmospheresAIE",
         "AcropolisLE",
@@ -65,37 +67,40 @@ def download_maps():
         "WintersGateLE",
     ]
 
-    print(f"\nAttempting to download {len(maps)} maps...")
+    print(f"\nAttempting to download {len(map_names)} maps...")
     print("Note: This script will try to download maps from the sc2 library.")
     print("If this fails, you may need to:")
     print("1. Install StarCraft II from Battle.net instead of Xbox Game Pass")
     print("2. Or manually download maps from the StarCraft II community")
     print("3. Or use only built-in maps (Simple64, etc.)")
 
+    try:
+        from sc2 import maps as sc2_maps
+    except (ImportError, OSError, RuntimeError) as e:
+        print(f"Error: python-sc2 could not be loaded: {e}")
+        return False
+
     success_count = 0
-    for map_name in maps:
+    for map_name in map_names:
         try:
-            # Try to get the map from sc2 library
-            from sc2 import maps
+            source = Path(sc2_maps.get(map_name).path)
+            for dest_dir in (maps_dir, project_maps_dir):
+                dest_path = dest_dir / f"{map_name}.SC2Map"
+                # shutil.copy2 raises SameFileError when the archive already
+                # sits at the destination, which is not a failure here.
+                # samefile also covers case-insensitive filesystems where
+                # python-sc2 spells the Maps folder in lower case.
+                if not (dest_path.exists() and dest_path.samefile(source)):
+                    shutil.copy2(source, dest_path)
 
-            map_path = maps.get(map_name)
-            if map_path and Path(map_path).exists():
-                # Copy to StarCraft II Maps directory
-                dest_path = maps_dir / f"{map_name}.SC2Map"
-                shutil.copy2(map_path, dest_path)
-
-                # Copy to project Maps directory as fallback
-                project_dest_path = project_maps_dir / f"{map_name}.SC2Map"
-                shutil.copy2(map_path, project_dest_path)
-
-                print(f"✓ Downloaded: {map_name} (copied to both locations)")
-                success_count += 1
-            else:
-                print(f"✗ Not available: {map_name}")
-        except Exception as e:
+            print(f"✓ Downloaded: {map_name} (copied to both locations)")
+            success_count += 1
+        except KeyError:
+            print(f"✗ Not available: {map_name}")
+        except (OSError, RuntimeError, ValueError) as e:
             print(f"✗ Failed to download {map_name}: {e}")
 
-    print(f"\nDownload complete: {success_count}/{len(maps)} maps downloaded")
+    print(f"\nDownload complete: {success_count}/{len(map_names)} maps downloaded")
 
     if success_count == 0:
         print(

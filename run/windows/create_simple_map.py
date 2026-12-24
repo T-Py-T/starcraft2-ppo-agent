@@ -14,7 +14,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-import config  # noqa: E402  # sets SC2PATH for the detected platform
+import config  # sets SC2PATH for the detected platform
 
 
 def create_simple_map():

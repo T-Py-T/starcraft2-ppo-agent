@@ -6,8 +6,8 @@ This creates a proper launcher that the sc2 library can use with CrossOver.
 """
 
 import os
-import subprocess
 import shutil
+import subprocess
 
 
 def create_sc2_launcher():
@@ -92,7 +92,11 @@ def main():
     print("\n🧪 Testing launcher...")
     try:
         result = subprocess.run(
-            [launcher_path, "--help"], capture_output=True, text=True, timeout=10
+            [launcher_path, "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
         )
         print(f"Exit code: {result.returncode}")
         if result.returncode == 0:
@@ -101,7 +105,7 @@ def main():
             print(f"❌ Launcher failed: {result.stderr}")
     except subprocess.TimeoutExpired:
         print("✅ Launcher started (timed out as expected)")
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"❌ Error testing launcher: {e}")
 
     print("\n📝 To use this launcher:")

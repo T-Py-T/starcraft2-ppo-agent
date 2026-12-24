@@ -6,19 +6,18 @@ This creates a robust launcher that works with the sc2 library and CrossOver.
 """
 
 import os
-import sys
-import subprocess
 import shutil
 import socket
+import subprocess
+import sys
 
 
 def test_port_available(port=5000):
     """Test if a port is available"""
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        result = sock.connect_ex(("127.0.0.1", port))
-        sock.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(1)
+            result = sock.connect_ex(("127.0.0.1", port))
         return result != 0  # True if port is available
     except OSError:
         return True
@@ -48,15 +47,15 @@ def create_sc2_launcher_v3():
 # SC2 CrossOver Launcher v3 - Enhanced for websocket communication
 # This script launches StarCraft II through CrossOver with proper websocket support
 
-export WINEPREFIX="$HOME/Library/Application Support/CrossOver/Bottles/StarCraft II"
+export WINEPREFIX="${{SC2_CROSSOVER_BOTTLE:-$HOME/Library/Application Support/CrossOver/Bottles/StarCraft II}}"
 export WINEDEBUG=-all
 export WINEDLLOVERRIDES="mscoree,mshtml="
 
 # StarCraft II executable
-SC2_EXE="$WINEPREFIX/drive_c/Program Files (x86)/StarCraft II/StarCraft II.exe"
+SC2_EXE="${{SC2_EXECUTABLE:-$WINEPREFIX/drive_c/Program Files (x86)/StarCraft II/StarCraft II.exe}}"
 
 # Wine executable
-WINE_EXE="$HOME/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/CrossOver-Hosted Application/wine"
+WINE_EXE="${{SC2_WINE_EXECUTABLE:-$HOME/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/CrossOver-Hosted Application/wine}}"
 
 # Create temp directory
 mkdir -p "/tmp/sc2_temp"
@@ -154,7 +153,11 @@ def test_launcher(launcher_path, port):
     try:
         # Test with --help first
         result = subprocess.run(
-            [launcher_path, "--help"], capture_output=True, text=True, timeout=10
+            [launcher_path, "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
         )
         if result.returncode == 0:
             print("✅ Launcher basic test passed")
@@ -165,7 +168,7 @@ def test_launcher(launcher_path, port):
     except subprocess.TimeoutExpired:
         print("✅ Launcher started (timed out as expected)")
         return True
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"❌ Error testing launcher: {e}")
         return False
 

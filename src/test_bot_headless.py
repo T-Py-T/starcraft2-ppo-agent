@@ -5,11 +5,13 @@ Test bot with headless mode and result logging
 
 import sys
 import time
-from sc2.main import run_game
+
 from sc2 import maps
-from sc2.data import Race, Difficulty, Result
-from sc2.player import Bot, Computer
 from sc2.bot_ai import BotAI
+from sc2.data import Difficulty, Race, Result
+from sc2.main import run_game
+from sc2.player import Bot, Computer
+from sc2.protocol import ProtocolError
 
 
 class WorkerRushBot(BotAI):
@@ -56,7 +58,7 @@ def main():
         print(f"\nFINAL RESULT: {result}")
         return result
 
-    except Exception as e:
+    except (KeyError, OSError, RuntimeError, ValueError, ProtocolError) as e:
         print(f"ERROR: {e}")
         import traceback
 

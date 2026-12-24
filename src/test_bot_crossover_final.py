@@ -17,9 +17,10 @@ os.environ["SC2PATH"] = "/tmp"
 os.environ["SC2EXE"] = "/tmp/sc2_crossover_launcher.sh"
 
 # Import after setting environment variables
-from sc2 import run_game, maps, Race, Difficulty
-from sc2.player import Bot, Computer
+from sc2 import Difficulty, Race, maps, run_game
 from sc2.bot_ai import BotAI
+from sc2.player import Bot, Computer
+from sc2.protocol import ProtocolError
 
 
 class WorkerRushBot(BotAI):
@@ -53,7 +54,7 @@ def main():
         )
         print("✅ Game completed successfully!")
         return True
-    except Exception as e:
+    except (KeyError, OSError, RuntimeError, ValueError, ProtocolError) as e:
         print(f"❌ Error running game: {e}")
         print(
             "\nThis might be expected - the sc2 library may still have compatibility issues"
