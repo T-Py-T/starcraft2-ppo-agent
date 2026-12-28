@@ -6,9 +6,9 @@ This script tests the bot with improved websocket communication and error handli
 """
 
 import os
+import socket
 import sys
 import time
-import socket
 from pathlib import Path
 
 # Add the src directory to the path
@@ -18,16 +18,21 @@ sys.path.insert(0, str(Path(__file__).parent))
 os.environ["SC2PATH"] = "/tmp"
 os.environ["SC2EXE"] = "/tmp/sc2_crossover_launcher_v3.sh"
 
+# Import after setting environment variables
+from sc2 import Difficulty, Race, maps, run_game
+from sc2.bot_ai import BotAI
+from sc2.player import Bot, Computer
+from sc2.protocol import ProtocolError
+
 
 def test_port_connection(host="127.0.0.1", port=5000, timeout=5):
     """Test if StarCraft II is listening on the specified port"""
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        result = sock.connect_ex((host, port))
-        sock.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            result = sock.connect_ex((host, port))
         return result == 0
-    except Exception as e:
+    except OSError as e:
         print(f"Error testing port: {e}")
         return False
 
@@ -75,18 +80,13 @@ def main():
                 if match:
                     port = int(match.group(1))
                     print(f"✅ Using port {port} from launcher")
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"⚠️  Could not determine port from launcher: {e}")
         print(f"Using default port {port}")
 
     try:
         print("\n🚀 Starting StarCraft II game through CrossOver...")
         print("This may take a moment to start...")
-
-        # Import after setting environment variables
-        from sc2 import run_game, maps, Race, Difficulty
-        from sc2.player import Bot, Computer
-        from sc2.bot_ai import BotAI
 
         class SimpleTestBot(BotAI):
             """A very simple test bot"""
@@ -126,7 +126,7 @@ def main():
         print("🎉 CrossOver setup is working perfectly!")
         return True
 
-    except Exception as e:
+    except (KeyError, OSError, RuntimeError, ValueError, ProtocolError) as e:
         print(f"❌ Error running game: {e}")
         print(f"Error type: {type(e).__name__}")
 

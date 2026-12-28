@@ -4,10 +4,10 @@ Test StarCraft II in windowed mode through CrossOver
 """
 
 import os
-import sys
-import subprocess
-import time
 import socket
+import subprocess
+import sys
+import time
 
 
 def test_sc2_windowed():
@@ -96,7 +96,7 @@ def test_sc2_windowed():
             print(f"  Stderr: {stderr[:200]}...")
             return False
 
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"  ❌ Windowed test failed: {e}")
         return False
 
@@ -104,10 +104,9 @@ def test_sc2_windowed():
 def test_port_connection(port, timeout=5):
     """Test if a port is responding"""
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(timeout)
-        result = sock.connect_ex(("127.0.0.1", port))
-        sock.close()
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            result = sock.connect_ex(("127.0.0.1", port))
         return result == 0
     except OSError:
         return False

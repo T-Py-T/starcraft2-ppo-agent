@@ -2,11 +2,19 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
+import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
+import numpy as np
 import pytest
+from sc2.ids.unit_typeid import UnitTypeId
+from sc2.position import Point2
+
+# Non-square so a swapped row and column index also fails.
+MAP_WIDTH = 200
+MAP_HEIGHT = 176
 
 
 def _load_incredibot(monkeypatch) -> ModuleType:
@@ -101,3 +109,109 @@ def test_wait_for_action_rejects_forward_gap(monkeypatch) -> None:
 
     with pytest.raises(RuntimeError, match="out-of-order"):
         asyncio.run(bot._wait_for_action())
+
+
+def _unit(
+    x: float,
+    y: float,
+    *,
+    type_id: UnitTypeId = UnitTypeId.PROBE,
+    health: float = 40.0,
+    health_max: float = 40.0,
+) -> SimpleNamespace:
+    return SimpleNamespace(
+        position=Point2((x, y)),
+        type_id=type_id,
+        health=health,
+        health_max=health_max,
+    )
+
+
+def test_draw_health_clamps_far_map_edge(monkeypatch) -> None:
+    """Runtime bug: a unit at x == width or y == height raised IndexError."""
+    module = _load_incredibot(monkeypatch)
+    observation = np.zeros((MAP_HEIGHT, MAP_WIDTH, 3), dtype=np.uint8)
+    voidray = _unit(
+        float(MAP_WIDTH),
+        float(MAP_HEIGHT),
+        type_id=UnitTypeId.VOIDRAY,
+        health=75.0,
+        health_max=150.0,
+    )
+
+    module.IncrediBot._draw_health(observation, voidray, (255, 75, 75))
+
+    assert observation[MAP_HEIGHT - 1][MAP_WIDTH - 1].tolist() == [127, 37, 37]
+
+
+def test_render_observation_clamps_every_edge_feature(monkeypatch) -> None:
+    """Runtime bug: minerals, geysers and start locations on the far edge crashed."""
+    module = _load_incredibot(monkeypatch)
+    monkeypatch.setenv("SC2_HEADLESS", "1")
+    bot = SimpleNamespace(
+        game_info=SimpleNamespace(map_size=Point2((MAP_WIDTH, MAP_HEIGHT))),
+        mineral_field=[
+            SimpleNamespace(
+                position=Point2((50.0, float(MAP_HEIGHT))),
+                is_visible=True,
+                mineral_contents=900,
+            )
+        ],
+        enemy_start_locations=[Point2((float(MAP_WIDTH), float(MAP_HEIGHT)))],
+        enemy_units=[],
+        enemy_structures=[],
+        structures=[_unit(0.0, float(MAP_HEIGHT), type_id=UnitTypeId.NEXUS)],
+        vespene_geyser=[
+            SimpleNamespace(
+                position=Point2((float(MAP_WIDTH), 30.0)),
+                is_visible=True,
+                vespene_contents=2250,
+            )
+        ],
+        units=[
+            _unit(
+                float(MAP_WIDTH),
+                100.0,
+                type_id=UnitTypeId.VOIDRAY,
+                health=75.0,
+                health_max=150.0,
+            )
+        ],
+        _draw_health=module.IncrediBot._draw_health,
+    )
+
+    observation = module.IncrediBot._render_observation(bot)
+
+    assert observation.shape == (MAP_HEIGHT, MAP_WIDTH, 3)
+    assert observation[MAP_HEIGHT - 1][50].tolist() == [87, 127, 127]
+    assert observation[MAP_HEIGHT - 1][MAP_WIDTH - 1].tolist() == [0, 0, 255]
+    assert observation[MAP_HEIGHT - 1][0].tolist() == [255, 255, 175]
+    assert observation[30][MAP_WIDTH - 1].tolist() == [255, 175, 255]
+    assert observation[100][MAP_WIDTH - 1].tolist() == [127, 37, 37]
+
+
+def test_on_end_appends_result_inside_isolated_runtime_dir(
+    monkeypatch, tmp_path: Path
+) -> None:
+    """Runtime bug: results.txt ignored SC2_RUNTIME_DIR and shared src/.runtime."""
+    shared_results = Path(__file__).parents[1] / "src" / ".runtime" / "results.txt"
+    shared_before = shared_results.read_bytes() if shared_results.exists() else None
+    monkeypatch.setenv("SC2_RUNTIME_DIR", str(tmp_path))
+    # The bot imports ipc by its top-level name; drop any cached copy so the
+    # module re-reads SC2_RUNTIME_DIR.
+    monkeypatch.delitem(sys.modules, "ipc", raising=False)
+    module = _load_incredibot(monkeypatch)
+    bot = module.IncrediBot()
+    bot._episode_id = "episode-1"
+    bot._request_id = 12
+
+    bot.on_end("Result.Defeat")
+
+    assert module.RESULTS_PATH == tmp_path / "results.txt"
+    assert (tmp_path / "results.txt").read_text(encoding="utf-8") == "Result.Defeat\n"
+    response = module.load_state(tmp_path / "response.npz")
+    assert response["reward"] == -1000
+    assert response["done"] is True
+    assert response["request_id"] == 12
+    shared_after = shared_results.read_bytes() if shared_results.exists() else None
+    assert shared_after == shared_before

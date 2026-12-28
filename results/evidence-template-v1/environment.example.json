@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "packet_id": "evidence-template-v1-example",
+  "status": "template-only-no-run-claimed",
+  "results_claimed": false,
+  "code_sha": "0000000000000000000000000000000000000000",
+  "os_family": "windows",
+  "python_version": null,
+  "packages": {
+    "burnysc2": null,
+    "gymnasium": null,
+    "numpy": null,
+    "stable-baselines3": null,
+    "torch": null
+  },
+  "sc2_client_build": null,
+  "config": {
+    "train_map": "AbyssalReefLE",
+    "smoke_test_map": "Simple64",
+    "bot_race": "Protoss",
+    "opponent_race": "Zerg",
+    "opponent_difficulty": "Easy",
+    "realtime": false,
+    "save_replay": true,
+    "headless": true
+  },
+  "wandb_mode": "offline"
+}

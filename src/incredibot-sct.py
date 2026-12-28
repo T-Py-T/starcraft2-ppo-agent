@@ -5,12 +5,10 @@ import math
 import os
 import random
 import time
-from pathlib import Path
 from typing import Any
 
 import cv2
 import numpy as np
-from config import REALTIME, SAVE_REPLAY, WANDB_MODE
 from sc2 import maps
 from sc2.bot_ai import BotAI
 from sc2.data import Difficulty, Race
@@ -18,10 +16,25 @@ from sc2.ids.unit_typeid import UnitTypeId
 from sc2.main import run_game
 from sc2.player import Bot, Computer
 
-from ipc import REQUEST_PATH, RESPONSE_PATH, empty_observation, load_state, save_state
+from config import (
+    BOT_RACE_NAME,
+    OPPONENT_DIFFICULTY_NAME,
+    OPPONENT_RACE_NAME,
+    REALTIME,
+    REPLAY_DIR,
+    SAVE_REPLAY,
+    TRAIN_MAP_NAME,
+    WANDB_MODE,
+)
+from ipc import (
+    REQUEST_PATH,
+    RESPONSE_PATH,
+    RESULTS_PATH,
+    empty_observation,
+    load_state,
+    save_state,
+)
 
-SRC_DIR = Path(__file__).resolve().parent
-RESULTS_PATH = SRC_DIR / ".runtime" / "results.txt"
 os.environ["WANDB_MODE"] = WANDB_MODE
 
 VERBOSE = True
@@ -33,6 +46,17 @@ ACTION_NAMES = {
     4: "Attack",
     5: "Flee",
 }
+
+
+def _clamp_pixel(x: float, y: float, width: int, height: int) -> tuple[int, int]:
+    """Return the (row, col) pixel for a map position, kept inside the image.
+
+    Positions on the far map edge round up to ``width`` or ``height``, one past
+    the last valid index.
+    """
+    row = min(max(math.ceil(y), 0), height - 1)
+    col = min(max(math.ceil(x), 0), width - 1)
+    return row, col
 
 
 class IncrediBot(BotAI):
@@ -274,9 +298,9 @@ class IncrediBot(BotAI):
     ) -> None:
         position = unit.position
         fraction = unit.health / unit.health_max if unit.health_max > 0 else 0.0001
-        observation[math.ceil(position.y)][math.ceil(position.x)] = [
-            int(fraction * channel) for channel in color
-        ]
+        height, width = observation.shape[:2]
+        row, col = _clamp_pixel(position.x, position.y, width, height)
+        observation[row][col] = [int(fraction * channel) for channel in color]
 
     def _render_observation(self) -> np.ndarray:
         width, height = self.game_info.map_size
@@ -290,10 +314,12 @@ class IncrediBot(BotAI):
                 pixel = [int(fraction * channel) for channel in color]
             else:
                 pixel = [20, 75, 50]
-            observation[math.ceil(position.y)][math.ceil(position.x)] = pixel
+            row, col = _clamp_pixel(position.x, position.y, width, height)
+            observation[row][col] = pixel
 
         for location in self.enemy_start_locations:
-            observation[math.ceil(location.y)][math.ceil(location.x)] = [0, 0, 255]
+            row, col = _clamp_pixel(location.x, location.y, width, height)
+            observation[row][col] = [0, 0, 255]
         for unit in self.enemy_units:
             self._draw_health(observation, unit, (100, 0, 255))
         for structure in self.enemy_structures:
@@ -313,7 +339,8 @@ class IncrediBot(BotAI):
                 pixel = [int(fraction * channel) for channel in (255, 175, 255)]
             else:
                 pixel = [50, 20, 75]
-            observation[math.ceil(position.y)][math.ceil(position.x)] = pixel
+            row, col = _clamp_pixel(position.x, position.y, width, height)
+            observation[row][col] = pixel
 
         for unit in self.units:
             color = (
@@ -414,7 +441,10 @@ class IncrediBot(BotAI):
 
         observation = self._render_observation()
         if SAVE_REPLAY:
-            cv2.imwrite(f"replays/{int(time.time())}-{iteration}.png", observation)
+            REPLAY_DIR.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(
+                str(REPLAY_DIR / f"{int(time.time())}-{iteration}.png"), observation
+            )
 
         reward = (
             self._combat_reward()
@@ -447,7 +477,13 @@ class IncrediBot(BotAI):
 
 if __name__ == "__main__":
     run_game(
-        maps.get("AbyssalReefLE"),
-        [Bot(Race.Protoss, IncrediBot()), Computer(Race.Zerg, Difficulty.Easy)],
+        maps.get(TRAIN_MAP_NAME),
+        [
+            Bot(getattr(Race, BOT_RACE_NAME), IncrediBot()),
+            Computer(
+                getattr(Race, OPPONENT_RACE_NAME),
+                getattr(Difficulty, OPPONENT_DIFFICULTY_NAME),
+            ),
+        ],
         realtime=REALTIME,
     )

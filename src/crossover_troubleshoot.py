@@ -4,8 +4,8 @@ CrossOver Troubleshooting and Fallback Solution
 """
 
 import os
-import sys
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -60,12 +60,16 @@ def test_wine_basic():
 
     try:
         result = subprocess.run(
-            [wine_exe, "--version"], capture_output=True, text=True, timeout=10
+            [wine_exe, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
         )
         print(f"Wine version: {result.stdout.strip()}")
         print(f"Exit code: {result.returncode}")
         return result.returncode == 0
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"Wine test failed: {e}")
         return False
 
@@ -148,7 +152,7 @@ def test_sc2_launch():
             print(f"Stderr: {stderr[:200]}...")
             return False
 
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError) as e:
         print(f"❌ Launch failed: {e}")
         return False
 

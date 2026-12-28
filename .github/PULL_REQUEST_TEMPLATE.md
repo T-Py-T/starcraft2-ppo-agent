@@ -2,18 +2,14 @@
 
 <!-- What changed and why. Keep the diff focused. -->
 
-## Tip cite
+## Checklist
 
-Revision-cite docs describe the tree at a cited commit prefix. **Tip citation is not READY**: it does not mean production readiness, benchmark scores, bake-off claims, or unparked authentication flows.
+- [ ] `make test`, `make type-check`, and `make lint` pass
+- [ ] No maps, checkpoints, credentials, or unredacted run exports committed
+- [ ] Docs updated if behavior or commands changed
 
-When this PR adds or updates revision cites, record:
+## Local CI
 
-- an **8-character** `main` tip prefix (branch base or latest rebase), and
-- **this PR number** after open (`#…`).
-
-| Ref | Meaning |
-| --- | --- |
-| `daffd285` | `main` tip prefix at Ship 277 open |
-| This PR | Pending Steward resolve; refresh the tip row after merge when `main` advances |
+<!-- Paste the tail of `./scripts/ci-local.sh` (Python version, lint, type-check, and pytest results). -->
 
 Local checks and security reporting: [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md).

@@ -89,5 +89,9 @@ wandb/
 # Tensorflow logs
 logs/
 
+# Trained checkpoints and per-step replay frames
+models/
+replays/
+
 # Local bot/environment IPC and result files
 src/.runtime/
